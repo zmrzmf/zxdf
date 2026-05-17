@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金仲华 · 古风对话</title>
+<!-- 版本: v2.2 — 2026-05-11 — 手机端跳过模型加载直接使用知识库；手机界面适配 -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --ink: #2c2416;
+    --ink-light: #5a4a32;
+    --paper: #f5eed6;
+    --paper-dark: #e8dcc0;
+    --paper-light: #faf5e8;
+    --accent: #8b1a1a;
+    --accent-light: #b84545;
+    --gold: #c9a94e;
+    --gold-light: #e8d48b;
+    --text: #3d3222;
+    --text-dim: #8a7a60;
+    --border: #d4c4a0;
+    --shadow: rgba(44,36,22,0.12);
+  }
+
+  body {
+    font-family: 'Noto Serif SC', 'ZCOOL XiaoWei', serif;
+    background: var(--paper);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* 背景纹理 */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(201,169,78,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 50%, rgba(139,26,26,0.04) 0%, transparent 50%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(180,160,120,0.08) 40px, rgba(180,160,120,0.08) 41px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 960px;
+    max-width: 97vw;
+    height: 90vh;
+    max-height: 820px;
+    background: var(--paper-light);
+    border-radius: 4px;
+    box-shadow:
+      0 20px 60px var(--shadow),
+      inset 0 0 0 1px rgba(212,196,160,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 12px solid var(--paper-dark);
+    border-image: repeating-linear-gradient(45deg, var(--paper-dark), var(--paper-dark) 4px, var(--border) 4px, var(--border) 6px) 12;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    padding: 16px 24px;
+    background: linear-gradient(180deg, var(--paper-dark), var(--paper));
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 24px; right: 24px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .header-avatar {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    border: 2px solid var(--gold);
+    box-shadow: 0 2px 8px rgba(139,26,26,0.2);
+    flex-shrink: 0;
+  }
+  .header-info { flex: 1; }
+  .header-info h1 {
+    font-size: 20px;
+    font-family: 'Ma Shan Zheng', cursive;
+    color: var(--ink);
+    letter-spacing: 4px;
+  }
+  .header-info .sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 1px;
+    letter-spacing: 2px;
+  }
+  .header-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+  .stat-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .stat-dot.ready { background: #6b8e23; }
+  .stat-dot.loading { background: var(--gold); animation: dotPulse 0.8s infinite; }
+  .stat-dot.err { background: var(--accent); }
+  @keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ===== 进度条 ===== */
+  .load-bar { height: 2px; background: transparent; }
+  .load-bar-inner {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+    width: 0%; transition: width 0.4s;
+  }
+
+  /* ===== Main Layout ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ===== Chat Area ===== */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 0;
+    scroll-behavior: smooth;
+  }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-wrap { padding: 0 24px; }
+  .msg {
+    display: flex; gap: 12px; margin-bottom: 18px;
+    animation: fadeUp 0.4s ease-out;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-av {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; border: 1px solid var(--border);
+  }
+  .msg.user .msg-av { background: var(--accent); color: white; }
+  .msg.bot .msg-av { background: var(--paper-dark); color: var(--ink); }
+  .msg-bub {
+    max-width: 80%; padding: 12px 18px;
+    font-size: 14px; line-height: 1.9;
+    color: var(--text);
+    position: relative;
+  }
+  .msg.user .msg-bub {
+    background: var(--accent);
+    color: white;
+    border-radius: 4px 4px 0 4px;
+  }
+  .msg.bot .msg-bub {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px 4px 4px 0;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .msg.bot .msg-bub::before {
+    content: '📜';
+    margin-right: 6px;
+  }
+  .msg-bub .tag {
+    display: inline-block; font-size: 11px; padding: 1px 8px;
+    margin-top: 6px; border-radius: 2px;
+    color: var(--text-dim);
+  }
+  .msg.user .msg-bub .tag { color: rgba(255,255,255,0.7); }
+
+  .typing { display: flex; gap: 4px; padding: 6px 0; }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+    animation: typing 1.4s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing { 0%,60%,100%{transform:translateY(0);opacity:0.3} 30%{transform:translateY(-6px);opacity:1} }
+
+  .welcome {
+    text-align: center; padding: 40px 24px; color: var(--text-dim);
+    animation: fadeUp 0.6s ease-out;
+  }
+  .welcome .icon { font-size: 48px; margin-bottom: 12px; }
+  .welcome h2 {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 24px; color: var(--ink); margin-bottom: 8px; letter-spacing: 6px;
+  }
+  .welcome p { font-size: 13px; line-height: 2; opacity: 0.8; }
+
+  /* ===== 右侧预设栏 ===== */
+  .side-panel {
+    width: 260px;
+    border-left: 1px solid var(--border);
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .side-title {
+    padding: 14px 16px 10px;
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 17px;
+    color: var(--ink);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+  .side-title .deco { color: var(--gold); font-size: 14px; }
+  .side-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 10px;
+  }
+  .side-list::-webkit-scrollbar { width: 3px; }
+  .side-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .side-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    margin-bottom: 4px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .side-btn:hover {
+    background: rgba(201,169,78,0.15);
+    color: var(--ink);
+    padding-left: 16px;
+  }
+  .side-btn:active { background: rgba(201,169,78,0.25); }
+  .side-btn .num {
+    display: inline-block;
+    width: 20px; height: 20px; line-height: 20px;
+    text-align: center;
+    font-size: 10px;
+    background: var(--paper-dark);
+    color: var(--text-dim);
+    border-radius: 50%;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .side-btn:hover .num { background: var(--gold); color: white; }
+
+  /* ===== Input ===== */
+  .input-area {
+    padding: 12px 24px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--paper);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .input-wrap {
+    flex: 1; display: flex; align-items: flex-end;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 3px; padding: 4px;
+    transition: border-color 0.2s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent-light); }
+  .input-wrap textarea {
+    flex: 1; background: transparent; border: none;
+    padding: 7px 12px; font-size: 14px; font-family: 'Noto Serif SC', serif;
+    color: var(--text); resize: none; height: 38px; max-height: 100px; outline: none;
+  }
+  .input-wrap textarea::placeholder { color: var(--text-dim); opacity: 0.5; }
+  .send-btn {
+    height: 38px; padding: 0 20px;
+    background: var(--accent); border: none;
+    color: white; font-size: 14px; font-family: 'ZCOOL XiaoWei', serif;
+    cursor: pointer; transition: all 0.2s;
+    letter-spacing: 2px;
+    border-radius: 3px;
+  }
+  .send-btn:hover { background: var(--accent-light); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== 手机端 ===== */
+  @media (max-width: 768px) {
+    body { align-items: stretch; }
+    .container {
+      max-height: 100dvh; height: 100dvh; max-width: 100vw; width: 100vw;
+      border: none; border-radius: 0; border-image: none;
+      box-shadow: none;
+    }
+    .header { padding: 10px 12px; gap: 10px; }
+    .header-avatar { width: 34px; height: 34px; font-size: 15px; border-width: 1px; }
+    .header-info h1 { font-size: 16px; letter-spacing: 2px; }
+    .header-info .sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-status { font-size: 11px; gap: 4px; flex-shrink: 0; }
+    .load-bar { height: 2px; }
+    .main { flex-direction: column; }
+
+    /* 右侧栏 → 滑出面板 */
+    .side-panel {
+      position: fixed; right: -300px; top: 0;
+      width: 280px; height: 100dvh;
+      z-index: 100;
+      border-left: 2px solid var(--border);
+      box-shadow: -4px 0 20px var(--shadow);
+      transition: right 0.3s ease;
+    }
+    .side-panel.open { right: 0; }
+
+    /* 手机端切换按钮 */
+    .mobile-toggle {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: none; border: 1px solid var(--border);
+      border-radius: 3px; padding: 4px 8px;
+      font-size: 11px; font-family: 'Noto Serif SC', serif;
+      color: var(--text-dim); cursor: pointer;
+    }
+    .mobile-toggle:hover { background: var(--paper-dark); }
+
+    /* 遮罩 */
+    .overlay {
+      display: none; position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100dvh;
+      background: rgba(0,0,0,0.3); z-index: 99;
+    }
+    .overlay.show { display: block; }
+
+    /* 对话区全宽 */
+    .chat-area { padding: 12px 0; }
+    .msg-wrap { padding: 0 12px; }
+    .msg { gap: 8px; margin-bottom: 14px; }
+    .msg-av { width: 28px; height: 28px; font-size: 12px; }
+    .msg-bub { max-width: 92%; font-size: 13px; padding: 10px 14px; line-height: 1.7; }
+    .welcome { padding: 24px 14px; }
+    .welcome .icon { font-size: 36px; }
+    .welcome h2 { font-size: 18px; }
+    .welcome p { font-size: 12px; }
+
+    /* 输入区紧凑 */
+    .input-area { padding: 8px 12px 12px; gap: 8px; }
+    .input-wrap textarea { font-size: 13px; padding: 6px 10px; height: 34px; }
+    .send-btn { height: 34px; padding: 0 14px; font-size: 13px; }
+  }
+  @media (min-width: 769px) {
+    .mobile-toggle { display: none; }
+    .overlay { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-avatar">📰</div>
+    <div class="header-info">
+      <h1>金仲华 · 古风智谈</h1>
+      <div class="sub">新闻先贤 · 国际视野 · 人民外交</div>
+    </div>
+    <div class="header-status">
+      <button class="mobile-toggle" onclick="toggleSide()">☰ 问题</button>
+      <span class="stat-dot" id="statDot"></span>
+      <span id="statText">就绪</span>
+    </div>
+  </div>
+
+  <div class="load-bar" id="loadBar">
+    <div class="load-bar-inner" id="loadProgress"></div>
+  </div>
+
+  <div class="main">
+    <!-- 对话区 -->
+    <div class="chat-area" id="chatArea">
+      <div class="welcome" id="welcome">
+        <div class="icon">📜</div>
+        <h2>金仲华先生</h2>
+        <p>
+          金仲华（1907–1968），杰出的新闻工作者、国际问题专家、<br>
+          社会活动家、人民外交家。曾任上海市副市长。<br><br>
+          随意赐问 ✨ 或从右侧选取问题
+        </p>
+      </div>
+    </div>
+
+    <!-- 右侧预设栏 -->
+    <div class="side-panel" id="sidePanel">
+      <div class="side-title">
+        <span class="deco">❖</span> 预设问对
+      </div>
+      <div class="side-list" id="sideList"></div>
+    </div>
+    <div class="overlay" id="overlay" onclick="toggleSide()"></div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="userInput" rows="1" placeholder="在此输入…"></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" onclick="send()" disabled>发 问</button>
+  </div>
+</div>
+
+<script type="module">
+// ============== 知识库 ==============
+const kb = {
+  birth: "1907年4月1日", home: "浙江省桐乡县",
+  titles: "杰出的新闻工作者、国际问题专家、社会活动家、人民外交家",
+  wenGe: "文革期间遭迫害，1968年4月3日逝世，终年61岁。1978年平反。",
+  maps: "首创中国\"时事地图\"（时事图解），编绘《第二次世界大战参考地图》，被称为\"地图专家\"。",
+  rels: [
+    "宋庆龄：合作三十年，共同创办《中国建设》杂志",
+    "胡愈之：共同创办《世界知识》的革命战友",
+    "周恩来：1944年起在周领导下从事对外宣传",
+    "鲁迅：称他\"勇敢、有学问、知识渊博\""
+  ]
+};
+
+// ============== 50个预设问答（完整） ==============
+const qas = [
+  {q:"金仲华生于何时何地？家庭背景如何？", a:"金仲华于1907年4月1日出生于浙江省桐乡县。父亲金兆芳为前清秀才、私塾教师，母亲黄氏。家庭重视教育，排行第二。"},
+  {q:"少年求学时受到哪些关键影响？", a:"在嘉兴第一中学师范科受五四新文化运动影响。喜爱英文和地理，开始广泛阅读报刊、了解世界，为他日后成为国际关系专家和新闻工作者打下基础。"},
+  {q:"大学时期哪位关键人物影响了他的思想？", a:"在之江大学期间认识了中共党员肖朴生。肖朴生引导他接触马克思主义，并在1927年\"四一二\"政变后安排他去苏联塔斯社工作，从此走上革命道路。"},
+  {q:"第一个正式工作是什么？为何离职？", a:"1927年应聘上海\"民国日报\"任编辑，因不同意总编辑张君劢的\"反共\"、\"反对苏联\"观点而很快离职，显示其原则性。"},
+  {q:"如何进入商务印书馆担任编辑？", a:"1928年春通过《申报》公开招聘，经严格考试后被录取为《妇女杂志》助理编辑，师从杜就田、叶圣陶。"},
+  {q:"在《妇女杂志》有何重要贡献？", a:"1931年底任主编后，撰写大量妇女解放文章，关注女性教育、职业发展，出版了《妇女问题》等多部专著。"},
+  {q:"塔斯社经历对他有什么影响？", a:"1932年进入塔斯社上海分社任电讯翻译，系统接触国际资讯，培养研究国际问题的习惯和快速分析能力，为成为国际问题专家奠定基础。"},
+  {q:"为《世界知识》做出哪些开创性贡献？", a:"核心创办人之一（1934年），1937年任主编。该刊是中国最早以国际政治、外交为核心内容的刊物，影响深远。"},
+  {q:"新闻实践中的重要创新是什么？", a:"首创中国\"时事地图\"，以图解呈现国际局势。编绘多种地图册，极大增强了新闻可读性和传播效果。"},
+  {q:"抗战期间在香港有何突出表现？", a:"1938年任《星岛日报》总编辑，大胆改革。坚持抗日立场，\"珍珠港事变\"后顶住压力揭露日军暴行。"},
+  {q:"在重庆和延安主要做什么？", a:"1944年在周恩来领导下从事对外宣传，翻译毛泽东《论联合政府》等中共重要文献为英文。"},
+  {q:"与宋庆龄的交往与合作？", a:"1936年相识。共同领导救国会，1952年共同创办《中国建设》杂志。宋庆龄称他\"杰出的新闻工作者、国际问题专家、社会活动家和人民外交家\"。"},
+  {q:"为何被称为\"人民外交家\"？", a:"凭借出色英文和国际视野，多次代表中国出席国际会议，广交朋友，在国际舞台上介绍中国。"},
+  {q:"建国后在上海担任什么职务？", a:"接管新闻机构，任上海市副市长（1952-1966），分管文教卫生工作。"},
+  {q:"对国际问题学科建设有何贡献？", a:"1960年筹建上海国际问题研究所（首任所长），推动学科规划与人才培养。"},
+  {q:"\"时事地图\"对当时传播有什么影响？", a:"在文盲率高时期以直观形式普及国际新闻，增强全民抗战的世界视野。"},
+  {q:"鲁迅如何评价他？", a:"称赞他是\"莫斯电码\"，\"勇敢、有学问、知识渊博的活字典\"。"},
+  {q:"提出过哪些重要新闻理念？", a:"新闻报道要通俗化；记者要\"走出去\"；对外传播坚守\"准确、公平、客观\"原则。"},
+  {q:"文革中遭受迫害的原因？", a:"追查与宋庆龄的友好关系是直接原因之一，反映当时极左路线对民主人士的摧残。"},
+  {q:"何时逝世？身后如何安排？", a:"1968年4月3日被迫害致死，61岁。1978年平反。1989年安放于龙华革命烈士陵园。"},
+  {q:"墓志铭如何概括他的一生？", a:"\"金仲华，浙江桐乡人，杰出的新闻工作者、国际问题专家、社会活动家和人民外交家。\""},
+  {q:"与茅盾、丰子恺等并称为什么？", a:"浙江桐乡\"三只半文人\"（半只为钱君匋），反映桐乡人文底蕴和他的地位。"},
+  {q:"职业轨迹如何体现与时代精神的结合？", a:"关注妇女解放作为社会改造；后面对民族危机转向国际；通过《世界知识》培养读者世界眼光。"},
+  {q:"主持《星岛日报》的办报实践有何特点？", a:"在殖民环境下坚持抗日、团结、进步方针，利用商业报纸平台既保证生存又有效宣传抗战。"},
+  {q:"在国际宣传中有哪些对外宣传智慧？", a:"利用合法身份和统战策略，通过媒体渠道将中共声音传向世界，争取国际舆论支持。"},
+  {q:"同时代名人如何评价他？", a:"巴金、郑振铎称赞他\"乐观、没有一丝私心\"，郑振铎称他是\"一块磁铁\"。"},
+  {q:"什么品质使他像\"磁铁\"吸引各界人士？", a:"真诚谦虚、渊博学识、正直品格，既能团结精英也能联系群众。"},
+  {q:"他在上海建设中发挥了什么作用？", a:"分管文教卫生，是政策执行者也是党与知识分子沟通的桥梁。"},
+  {q:"作为\"跨界\"人成功的关键因素？", a:"持续学习、融会贯通。在不同角色中将知识积累和奉献精神发挥到极致。"},
+  {q:"今天纪念他的现实意义是什么？", a:"弘扬爱国主义精神、坚持追求真理的新闻品质、在国际交流中开放包容。"},
+  {q:"在逆境中体现了什么品格？", a:"\"威武不能屈\"的风骨——不向压力屈服，不诬陷他人，维护道义良知。"},
+  {q:"他对国际传播体系有何借鉴？", a:"用事实说话、通俗化、图像化展示，以\"理服人、以情动人\"。"},
+  {q:"\"从读者角度\"的编辑方针有何先进性？", a:"突破生硬说教模式，以\"实用与趣味\"并重，具前瞻性价值。"},
+  {q:"他在人才培养方面有何实践？", a:"参与创办中国新闻学院兼职任教；在上海国际问题研究所传帮带，影响一代编辑和研究者。"},
+  {q:"新中国成立后对新闻出版有何贡献？", a:"1952年任中国新闻社社长、《中国建设》杂志社社长。"},
+  {q:"在中共统一战线中有何作用？", a:"在小民革任中央委员，利用新闻界和学术界关系开展统战工作。"},
+  {q:"与同期专家刘思慕等有何不同？", a:"横跨新闻出版、学术研究、人民外交和地方政府多领域，涉猎最广。"},
+  {q:"职业生涯对当前新闻工作者有何启示？", a:"要有家国情怀、国际视野、专业知识，善于创新传播方式。"},
+  {q:"身上体现中国进步知识分子的什么品质？", a:"追求真理的执着与爱国奉献结合；危难之际挺身而出。与大众同呼吸共命运。"},
+  {q:"他与胡愈之的革命友谊如何？", a:"志同道合的革命战友。1935年后深度合作，共同编辑《世界知识》等刊物。"},
+  {q:"与胡愈之相比侧重点有何不同？", a:"胡愈之擅长大型综合期刊，金仲华专注国际问题专业领域，以地图和国际研究为特色。"},
+  {q:"他与宋庆龄三十年合作体现什么品质？", a:"绝对忠诚、可靠、专业、无私的奉献精神和谨慎周到的工作方式。"},
+  {q:"与副市长盛丕华有何不同侧重？", a:"盛丕华关注经济工业；金仲华分管文教卫生，以文化界代表发挥作用。"},
+  {q:"他提出的\"走出去\"理念是什么意思？", a:"强调记者要到平凡百姓中去，深入实际，不能闭门造车。"},
+  {q:"中国新闻社的办社原则是什么？", a:"坚持\"准确、公平、客观\"原则，\"态度鲜明、语言平实、内容广泛\"。"},
+  {q:"金仲华的人生关键词有哪些？", a:"新闻报国、时事地图、国际视野、人民外交、文化桥梁、气节风骨。"},
+  {q:"与中共领导人的交往有哪些？", a:"周恩来高度信任他；潘汉年、廖承志在香港密切合作；晚年宋庆龄数十载友谊。"},
+  {q:"金仲华在救国会中扮演什么角色？", a:"在香港任执行委员，负责宣传，通过《救亡通讯社》向海外报道抗战实况。"},
+  {q:"抗战期间在延安做了什么？", a:"到新华社及国际新闻编辑部工作，将《论联合政府》等译成英文传给世界。"},
+  {q:"为什么说他是\"战士型专家\"？", a:"不同于书斋学者，他将新闻笔触与学术研究结合，直接服务于舆论动员和革命事业。"}
+];
+
+// ============== UI ==============
+function $(id) { return document.getElementById(id); }
+
+function setStat(s, t) {
+  const d = $('statDot'), tx = $('statText');
+  d.className = 'stat-dot';
+  if (s==='ready') { d.classList.add('ready'); tx.textContent = t||'就绪'; }
+  else if (s==='loading') { d.classList.add('loading'); tx.textContent = t||'加载…'; }
+  else if (s==='busy') { d.classList.add('loading'); tx.textContent = t||'思考…'; }
+  else if (s==='err') { d.classList.add('err'); tx.textContent = t||'不可用'; }
+}
+
+function setProgress(p) {
+  const inner = $('loadProgress');
+  inner.style.width = p + '%';
+  if (p>=100) setTimeout(()=>{inner.style.width='0%'},1000);
+}
+
+function addMsg(role, text, tag) {
+  const w = $('welcome'); if (w) w.style.display = 'none';
+  const area = $('chatArea');
+  const wrap = document.createElement('div'); wrap.className = 'msg-wrap';
+  const m = document.createElement('div'); m.className = 'msg '+role;
+  const a = document.createElement('div'); a.className = 'msg-av';
+  a.textContent = role==='user' ? '访' : '先';
+  const b = document.createElement('div'); b.className = 'msg-bub';
+  b.innerHTML = text.replace(/\n/g,'<br>');
+  if (tag) b.innerHTML += `<div class="tag">— ${tag}</div>`;
+  m.appendChild(a); m.appendChild(b); wrap.appendChild(m);
+  area.appendChild(wrap);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  hideTyping();
+  const area = $('chatArea');
+  const wrap = document.createElement('div'); wrap.className = 'msg-wrap'; wrap.id = 'tw';
+  const m = document.createElement('div'); m.className = 'msg bot';
+  const a = document.createElement('div'); a.className = 'msg-av'; a.textContent = '先';
+  const b = document.createElement('div'); b.className = 'msg-bub';
+  b.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  m.appendChild(a); m.appendChild(b); wrap.appendChild(m);
+  area.appendChild(wrap); area.scrollTop = area.scrollHeight;
+}
+function hideTyping() { const el = $('tw'); if(el) el.remove(); }
+
+// 本地搜索
+function findLocal(q) {
+  const sq = q.replace(/[？?，,。.！!、\s：:]/g,'').toLowerCase();
+  for (const qa of qas) {
+    const nq = qa.q.replace(/[？?，,。.！!、\s：:]/g,'');
+    if (sq.includes(nq.slice(0,6))||nq.slice(0,6).includes(sq.slice(0,6))) return qa.a;
+  }
+  if (sq.includes('宋庆龄')) return kb.rels[0];
+  if (sq.includes('胡愈之')) return kb.rels[1];
+  if (sq.includes('周恩来')) return kb.rels[2];
+  if (sq.includes('鲁迅')) return kb.rels[3];
+  if (sq.includes('地图')||sq.includes('首创')) return kb.maps;
+  return null;
+}
+
+// 渲染右侧预设栏
+(function() {
+  const list = $('sideList');
+  qas.forEach((qa, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'side-btn';
+    const label = qa.q.length > 22 ? qa.q.slice(0,22) + '…' : qa.q;
+    btn.innerHTML = `<span class="num">${i+1}</span>${label}`;
+    btn.title = qa.q;
+    btn.onclick = () => { if (window.innerWidth <= 768) toggleSide(); ask(qa.q); };
+    list.appendChild(btn);
+  });
+})();
+
+// ============== WebLLM ==============
+import * as webllm from "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.76/+esm";
+
+const MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+let engine = null;
+let isReady = false;
+let isBusy = false;
+let msgHistory = [];
+
+const SYSTEM_PROMPT = `你是金仲华研究助手。回答关于金仲华（1907-1968）的问题。
+
+核心信息：
+- 杰出的新闻工作者、国际问题专家、社会活动家、人民外交家
+- 曾任上海市副市长（1952-1966）
+- 1934年与胡愈之等共同创办《世界知识》杂志
+- 1938年任香港《星岛日报》总编辑
+- 1952年任中国新闻社社长、《中国建设》杂志社社长
+- 1960年筹建上海国际问题研究所
+- 首创"时事地图"
+- 1968年被迫害致死，1978年平反
+
+要求：回答准确简洁，用中文，200字以内。不知道就说不知道。`;
+
+async function initEngine() {
+  // 手机端自动跳过模型加载（内存不足、下载慢），直接用知识库
+  if (window.innerWidth <= 768) {
+    setStat('ready', '手机模式');
+    $('sendBtn').disabled = false;
+    $('userInput').placeholder = '输入问题…';
+    setProgress(0);
+    addMsg('bot', '📱 检测到手机端，自动使用本地知识库模式。所有预设问题可直接回答。', '系统提示');
+    return;
+  }
+
+  setStat('loading', '加载模型…');
+  setProgress(2);
+  try {
+    engine = await webllm.CreateMLCEngine(MODEL, {
+      initProgressCallback: (r) => {
+        if (r.progress !== undefined) setProgress(Math.round(r.progress*100));
+      },
+      logLevel: 'WARN'
+    });
+    isReady = true;
+    setProgress(100);
+    setStat('ready', '就绪');
+    $('sendBtn').disabled = false;
+    $('userInput').placeholder = '在此输入…';
+    addMsg('bot', '✅ 古智已备，可以畅谈了。所有对话在你浏览器中运行，无需联网。', '系统');
+  } catch (e) {
+    console.error(e);
+    setStat('err', '离线模式');
+    $('sendBtn').disabled = false;
+    $('userInput').placeholder = 'AI离线，使用知识库…';
+    addMsg('bot', '⚠ 浏览器模型暂未加载，切换至本地知识库模式。', '系统提示');
+  }
+}
+
+async function ask(question) {
+  if (isBusy) return; isBusy = true;
+  $('sendBtn').disabled = true;
+  addMsg('user', question); showTyping(); setStat('busy', '沉吟…');
+
+  if (isReady && engine) {
+    try {
+      const msgs = [
+        { role:'system', content: SYSTEM_PROMPT },
+        ...msgHistory.slice(-8).map(m=>({role:m.role,content:m.content})),
+        { role:'user', content: question }
+      ];
+      const reply = await engine.chat.completions.create({
+        messages: msgs, temperature: 0.7, max_tokens: 400, top_p: 0.9
+      });
+      const ans = reply.choices[0].message.content;
+      hideTyping();
+      msgHistory.push({role:'user',content:question},{role:'assistant',content:ans});
+      addMsg('bot', ans); setStat('ready', '就绪');
+    } catch(e) {
+      hideTyping();
+      const local = findLocal(question);
+      if (local) { addMsg('bot', local, '本地知识库'); setStat('ready','就绪'); }
+      else { addMsg('bot', '抱歉，暂无所答。愿试旁题？'); setStat('ready','就绪'); }
+    }
+  } else {
+    hideTyping();
+    const local = findLocal(question);
+    if (local) { addMsg('bot', local, '本地知识库'); setStat('ready','就绪'); }
+    else { addMsg('bot', '抱歉，暂无所答。愿试旁题？'); setStat('ready','就绪'); }
+  }
+  isBusy = false; $('sendBtn').disabled = false;
+}
+
+window.toggleSide = function() {
+  const p = $('sidePanel'), o = $('overlay');
+  if (p) p.classList.toggle('open');
+  if (o) o.classList.toggle('show');
+};
+
+window.send = function() {
+  const input = $('userInput');
+  const text = input.value.trim();
+  if (!text) return; input.value = ''; ask(text);
+};
+$('userInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); window.send(); }
+});
+
+initEngine();
+</script>
+</body>
+</html>

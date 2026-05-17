@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>未命名 - D3.js - NRD Studio</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        #title {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 100;
+        }
+        #graph-container {
+            width: 100vw;
+            height: 100vh;
+            box-sizing: border-box;
+            background-color: #f0f0f0;
+            overflow: hidden;
+        }
+        #graph-svg-container {
+            width: 100%;
+            height: 100%;
+        }
+        .node circle {
+            stroke-width: 2px;
+        }
+        .node rect {
+            stroke-width: 2px;
+            rx: 5;
+            ry: 5;
+        }
+        .node text {
+            text-anchor: middle;
+            pointer-events: none;
+        }
+        .node .text-inside {
+            dominant-baseline: middle;
+        }
+        .node .text-bottom {
+            dominant-baseline: hanging;
+        }
+        .link {
+            fill: none;
+        }
+        .link-text {
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+        }
+        .tooltip {
+            position: absolute;
+            padding: 8px;
+            border-radius: 4px;
+            pointer-events: none;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="title"></div>
+    <div id="graph-container">
+        <div id="graph-svg-container"></div>
+    </div>
+    <div class="tooltip" style="opacity: 0;"></div>
+
+    <script>
+        const nsData = {"title":"未命名","layout":"fixed","node":{"id":"","name":"","desc":"","x":0,"y":0,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#666","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"bottom"},"itemStyle":{"color":"#3498db","borderWidth":2,"borderColor":"#2980b9"}},"link":{"source":"","target":"","relation":"","symbol":["none","arrow"],"symbolSize":8,"label":{"color":"#666","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12},"lineStyle":{"color":"#95a5a6","width":2,"curveness":0.2}},"nodes":[{"id":0,"name":"金仲华","desc":"金仲华，浙江桐乡人，杰出的新闻工作者、国际问题专家、著名社会活动家和人民外交家。\n早年主编《世界知识》等进步刊物，为上海文化界救国会发起人之一。抗日战争期间，协助宋庆龄主持“保卫中国同盟”，为国际反法西斯斗争作出贡献。\n1949年参加第一届中国人民政治协商会议。建国后任第一、二、三届全国人大代表，上海市副市长，市政协副主席，中国人民保卫世界和平委员会副主席及上海分会主席，并兼任《新闻日报》、《文汇报》、《中国建设》、中国新闻社社长和上海国际问题研究所所长等职。","x":72,"y":-118,"r":40,"width":80,"height":80,"symbol":"circle","symbolSize":40,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":21,"position":"inside"},"itemStyle":{"color":"#ffa49c","borderWidth":1,"borderColor":"#000000"}},{"id":1,"name":"宋庆龄","desc":"1938年受宋庆龄邀请赴港，加入保卫中国同盟任执委，负责华语通讯，向海外募捐援助八路军、新四军；1951年受宋庆龄与周恩来委托，创办对外英文刊物《中国建设》（今《今日中国》）并任首任社长，是宋庆龄最信任的助手之一。","x":-229,"y":113,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":2,"name":"邹韬奋","desc":"1935年起协助邹韬奋编辑《大众生活》《生活日报》，1937年共同创办《抗战三日刊》《全民抗战》，是邹韬奋身边最核心的编辑骨干；邹韬奋流亡期间，金仲华继续主持进步报刊事业，传承其“以笔为枪”的新闻理想。","x":145,"y":108,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":3,"name":"叶圣陶","desc":"1928年金仲华经叶圣陶推荐进入商务印书馆，任《妇女杂志》助理编辑，后升任主编；叶圣陶在编辑理念、文字功底上给予金仲华直接指导，是其新闻事业的引路人。","x":185,"y":-371,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":4,"name":"胡愈之","desc":"1934年与胡愈之、钱俊瑞等共同发起创办《世界知识》杂志，是核心撰稿人与后期主编；胡愈之负责整体策划，金仲华侧重国际问题分析与稿件编辑，两人共同将《世界知识》打造成民国最具影响力的国际时政刊物。","x":15,"y":-407,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":5,"name":"爱泼斯坦","desc":"1938年在香港保卫中国同盟共事，共同向海外宣传中国抗战；1941年两人在《星岛日报》编辑部合作，向国际社会揭露日军暴行；建国后爱泼斯坦继续与金仲华在对外宣传领域合作，共同维护《中国建设》的办刊质量。","x":-284,"y":-78,"r":27,"width":54,"height":54,"symbol":"circle","symbolSize":27,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":6,"name":"巴金","desc":"两人同为浙江桐乡籍文化名人，在上海文化界多次交集；巴金曾赠金仲华玉兰树，金仲华则为巴金的著作撰写书评，两人在爱国民主运动中相互支持。","x":-224,"y":-183,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":7,"name":"周恩来","desc":"1949年建国后，周恩来多次接见金仲华，委托其筹办《中国建设》杂志，指导对外宣传工作；1953年金仲华任上海市副市长后，周恩来在外交场合多次肯定其人民外交成果，称其为“中国新闻界的杰出代表”。","x":308,"y":-296,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":8,"name":"茅盾","desc":"两人同为浙江桐乡人，在新文化运动与爱国民主运动中并肩作战；沈雁冰曾邀请金仲华为其主编的刊物撰稿，两人共同推动上海文化界进步思潮。","x":-109,"y":64,"r":27,"width":54,"height":54,"symbol":"circle","symbolSize":27,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":9,"name":"邵宗汉","desc":"1941年在《星岛日报》编辑部共事，邵宗汉任主笔，金仲华任总编辑，两人共同编辑抗战版面，向香港市民与海外华人传递抗战信息；香港沦陷后，两人先后撤离，继续在不同岗位从事新闻工作。","x":-220,"y":-289,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":10,"name":"钱俊瑞","desc":"1934年与胡愈之、金仲华共同创办《世界知识》，是核心发起人之一；钱俊瑞侧重经济问题分析，金仲华侧重国际政治与军事解读，两人互补，共同构建刊物的内容体系。","x":-102,"y":-359,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":11,"name":"陈望道","desc":"两人共同参与上海文化界救国会，1935年联名发表《上海文化界救国运动宣言》；陈望道曾邀请金仲华为其主编的《太白》杂志撰稿，两人在新文化运动与抗日救亡运动中相互支持。","x":1,"y":147,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":12,"name":"金立勤","desc":"金仲华逝世后，金立勤整理父亲遗物与手稿，捐赠给桐乡金仲华纪念馆；参与《铁笔丹心——金仲华画传》《金仲华传》的编纂工作，提供大量一手家庭史料与照片。","x":264,"y":144,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":13,"name":"金汇芳","desc":"1907年金仲华生于桐乡梧桐镇金家祖屋，父亲以私塾教书为业，家道清贫但重视教育，4岁教读《千字文》，7岁送入学堂，奠定其文字与学识基础。支持金仲华求学之路（嘉兴一中、之江大学），以“读书报国、做正直人”言传身教。抗战时期金仲华奔波救亡，父亲留守家乡，默默支持其爱国事业。","x":340,"y":53,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":14,"name":"皇甫莲清","desc":"操持家务、勤俭持家，支撑清贫家庭，保障金仲华安心读书、外出从事新闻救亡。1942年香港沦陷后，独自从香港返回上海，将金仲华妻子与幼女金立敏从上海沦陷区接到桂林，与金仲华团聚，保全家人。晚年在上海生活，金仲华工作繁忙仍常探望，母子情深","x":463,"y":-3,"r":27,"width":54,"height":54,"symbol":"circle","symbolSize":27,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":15,"name":"陈兆芬","desc":"婚后育有3子女（金立勤、金立诚、金立敏），长期独自照料家庭、抚养子女，让金仲华无后顾之忧投身新闻、救亡与对外宣传。抗战时期随金仲华辗转上海、香港、桂林、重庆，多次在战乱中护持家人，1942年与幼女金立敏被困上海沦陷区，后由婆婆接至桂林团聚。建国后居上海，默默支持金仲华担任上海市副市长、《中国建设》社长等公职，直至1968年金仲华离世。","x":413,"y":-111,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}},{"id":16,"name":"金端苓","desc":"1938年随金仲华赴港，协助保卫中国同盟工作，照料金仲华子女。1942年香港沦陷后，带领金立诚、金立勤从香港撤离，经广州湾辗转至桂林，与金仲华团聚，是战乱中家人团聚的关键纽带。","x":517,"y":-234,"r":20,"width":40,"height":40,"symbol":"circle","symbolSize":20,"label":{"color":"#2f221f","fontFamily":"sans-serif","fontWeight":"normal","fontSize":12,"position":"inside"},"itemStyle":{"color":"#c6aaa7","borderWidth":1,"borderColor":"#000000"}}],"links":[{"source":1,"target":0,"relation":"上级/挚友/革命战友","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":2,"relation":"同事/战友/精神同道","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":3,"relation":"前辈/导师/伯乐","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":4,"relation":"合作者/创刊伙伴","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":5,"relation":"战友/国际友人","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":6,"relation":"友人/文化界同道","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":7,"relation":"领导/革命引路人","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":8,"relation":"同乡/同志/文化界前辈","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":9,"relation":"同事/新闻界战友","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":10,"relation":"合作者/创刊伙伴","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":11,"relation":"同仁/文化界战友","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":12,"relation":"长女/史料守护者","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":13,"relation":"生父/启蒙恩师","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":14,"relation":"生母/家庭守护者","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":15,"relation":"结发妻子/终身伴侣/家庭后盾","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}},{"source":0,"target":16,"relation":"胞妹/抗战时期家人守护者","symbol":["none","arrow"],"symbolSize":7,"label":{"color":"#000000","fontFamily":"sans-serif","fontWeight":"normal","fontSize":10},"lineStyle":{"color":"#000000","width":1,"curveness":0.41}}],"scene":{"backgroundColor":"#f0e8e6","nodeStrength":-500,"linkDistance":150,"chargeStrength":-1000,"forceXStrength":0.1,"forceYStrength":0.1},"tooltip":{"show":true,"backgroundColor":"#c6aaa7","borderWidth":1,"borderColor":"#a58a87","textStyle":{"color":"#2f221f","fontSize":"12px"}}};
+
+        function formatter(d) {
+            if (d.desc) {
+                return '<strong>' + d.name + '</strong><br/>' + d.desc;
+            }
+            return d.name;
+        }
+
+        // 初始化图形
+        function initGraph() {
+            const container = d3.select("#graph-svg-container");
+            const tooltip = d3.select(".tooltip");
+            const title = d3.select("#title");
+            
+            // 设置标题
+            title.text(nsData.title || "关系图谱");
+            
+            // 设置工具提示样式
+            if (nsData.tooltip.show) {
+                tooltip
+                    .style("background-color", nsData.tooltip.backgroundColor)
+                    .style("color", nsData.tooltip.textStyle.color)
+                    .style("font-size", nsData.tooltip.textStyle.fontSize)
+                    .style("border-width", nsData.tooltip.borderWidth + "px")
+                    .style("border-style", "solid")
+                    .style("border-color", nsData.tooltip.borderColor);
+            }
+            
+            // 获取容器尺寸
+            const width = document.getElementById("graph-container").clientWidth;
+            const height = document.getElementById("graph-container").clientHeight; // 减去标题高度
+            
+            // 创建SVG画布
+            const svg = container.append("svg")
+                .attr("width", width)
+                .attr("height", height)
+                .style("background-color", nsData.scene.backgroundColor);
+            
+            // 创建可拖动的图形组
+            const zoomGroup = svg.append("g");
+            
+            // 设置缩放和拖动行为
+            const zoom = d3.zoom()
+                .scaleExtent([0.5, 2])
+                .on("zoom", (event) => {
+                    zoomGroup.attr("transform", event.transform);
+                });
+            
+            svg.call(zoom);
+            
+            // 创建箭头定义
+            const defs = zoomGroup.append("defs");
+            
+            // 创建四种箭头类型
+            nsData.links.forEach(link => {
+                const arrowId = 'arrow-' + link.arrowType;
+                if (!defs.select('#' + arrowId).node()) {
+                    defs.append("marker")
+                        .attr("id", arrowId)
+                        .attr("viewBox", "0 -5 10 10")
+                        .attr("refX", 8)
+                        .attr("refY", 0)
+                        .attr("markerWidth", 6)
+                        .attr("markerHeight", 6)
+                        .attr("orient", "auto")
+                        .append("path")
+                        .attr("d", "M0,-5L10,0L0,5")
+                        .attr("fill", link.lineColor || "#999");
+                }
+            });
+            
+            // 创建力导向图模拟
+            let simulation = null;
+            if (nsData.layout === "force") {
+                simulation = d3.forceSimulation()
+                    .force("link", d3.forceLink().id(d => d.id).distance(nsData.scene.linkDistance))
+                    .force("charge", d3.forceManyBody().strength(nsData.scene.chargeStrength))
+                    .force("x", d3.forceX(width / 2).strength(nsData.scene.forceXStrength))
+                    .force("y", d3.forceY(height / 2).strength(nsData.scene.forceYStrength));
+            }
+            
+            // 创建连线组
+            const link = zoomGroup.append("g")
+                .attr("class", "links")
+                .selectAll("path")
+                .data(nsData.links)
+                .enter().append("path")
+                .attr("class", "link")
+                .attr("stroke", d => (d.lineStyle?.color || nsData.link.lineStyle.color) || "#999")
+                .attr("stroke-width", d => (d.lineStyle?.width || nsData.link.lineStyle.width) || 1.5)
+                .attr("fill", "none")
+                .attr("marker-start", d => {
+                    if (d.arrowType === 2 || d.arrowType === 3) {
+                        return 'url(#arrow-' + d.arrowType + ')';
+                    }
+                    return null;
+                })
+                .attr("marker-end", d => {
+                    if (d.arrowType === 1 || d.arrowType === 2) {
+                        return 'url(#arrow-' + d.arrowType + ')';
+                    }
+                    return null;
+                });
+            
+            // 创建连线文本组
+            const linkText = zoomGroup.append("g")
+                .attr("class", "link-texts")
+                .selectAll("text")
+                .data(nsData.links)
+                .enter().append("text")
+                .attr("class", "link-text")
+                .attr("fill", d => (d.label?.color || nsData.link.label.color) || "#333")
+                .attr("font-size", d => (d.label?.fontSize || nsData.link.label.fontSize) || 10)
+                .text(d => d.relation || "");
+            
+            // 创建节点组
+            const node = zoomGroup.append("g")
+                .attr("class", "nodes")
+                .selectAll(".node")
+                .data(nsData.nodes)
+                .enter().append("g")
+                .attr("class", "node")
+                .attr("transform", d => nsData.layout === "fixed" ? ('translate(' + d.x + ',' + d.y + ')') : null)
+                .call(d3.drag()
+                    .on("start", dragstarted)
+                    .on("drag", dragged)
+                    .on("end", dragended));
+            
+            // 为每个节点添加形状
+            node.each(function(d) {
+                const nodeGroup = d3.select(this);
+                const textClass = (d.label?.position || nsData.node.label.position) === "bottom" ? "text-bottom" : "text-inside";
+                const textDy = (d.label?.position || nsData.node.label.position) === "bottom" ? (d.symbol === "rect" ? d.height/2 + 15 : d.r + 15) : 0;
+                
+                if (d.symbol === "rect") {
+                    nodeGroup.append("rect")
+                        .attr("width", d.width || 60)
+                        .attr("height", d.height || 40)
+                        .attr("x", -(d.width || 60)/2)
+                        .attr("y", -(d.height || 40)/2)
+                        .attr("fill", (d.itemStyle?.color || nsData.node.itemStyle.color) || "#69b3a2")
+                        .attr("stroke", (d.itemStyle?.borderColor || nsData.node.itemStyle.borderColor) || "#333")
+                        .attr("stroke-width", (d.itemStyle?.borderWidth || nsData.node.itemStyle.borderWidth) || 1);
+                } else {
+                    nodeGroup.append("circle")
+                        .attr("r", d.r || 25)
+                        .attr("fill", (d.itemStyle?.color || nsData.node.itemStyle.color) || "#69b3a2")
+                        .attr("stroke", (d.itemStyle?.borderColor || nsData.node.itemStyle.borderColor) || "#333")
+                        .attr("stroke-width", (d.itemStyle?.borderWidth || nsData.node.itemStyle.borderWidth) || 1);
+                }
+                
+                // 添加节点文本
+                nodeGroup.append("text")
+                    .attr("class", textClass)
+                    .attr("dy", textDy)
+                    .attr("fill", (d.label?.color || nsData.node.label.color))
+                    .attr("font-size", (d.label?.fontSize || nsData.node.label.fontSize) || 12)
+                    .attr("font-weight", (d.label?.fontWeight || nsData.node.label.fontWeight))
+                    .text(d.name);
+            });
+            
+            // 添加节点交互事件
+            if (nsData.tooltip.show) {
+                node.on("mouseover", function(event, d) {
+                    tooltip.transition()
+                        .duration(200)
+                        .style("opacity", .9);
+                    
+                    tooltip.html(formatter(d))
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 28) + "px");
+                })
+                .on("mouseout", function() {
+                    tooltip.transition()
+                        .duration(500)
+                        .style("opacity", 0);
+                });
+            }
+            
+            if (nsData.layout === "force") {
+                // 更新模拟数据
+                simulation.nodes(nsData.nodes)
+                    .on("tick", ticked);
+                
+                simulation.force("link")
+                    .links(nsData.links);
+            } else {
+                // 固定布局模式下直接绘制
+                updatePositions();
+            }
+            
+            // 更新位置函数
+            function updatePositions() {
+                // 更新连线路径
+                link.attr("d", d => {
+                    const sourceNode = typeof d.source === 'object' ? d.source : nsData.nodes.find(n => n.id === d.source);
+                    const targetNode = typeof d.target === 'object' ? d.target : nsData.nodes.find(n => n.id === d.target);
+                    
+                    if (!sourceNode || !targetNode) return "";
+                    
+                    const source = { x: sourceNode.x, y: sourceNode.y };
+                    const target = { x: targetNode.x, y: targetNode.y };
+                    const curveness = d.curveness || 0;
+                    
+                    // 计算控制点位置以实现曲线效果
+                    const midX = (source.x + target.x) / 2;
+                    const midY = (source.y + target.y) / 2;
+                    const diffX = target.x - source.x;
+                    const diffY = target.y - source.y;
+                    const angle = Math.atan2(diffY, diffX);
+                    const perpendicularAngle = angle + Math.PI / 2;
+                    const distance = Math.sqrt(diffX * diffX + diffY * diffY);
+                    const controlX = midX + Math.sin(perpendicularAngle) * distance * 0.5 * curveness;
+                    const controlY = midY - Math.cos(perpendicularAngle) * distance * 0.5 * curveness;
+                    
+                    return 'M' + source.x + ',' + source.y + ' Q' + controlX + ',' + controlY + ' ' + target.x + ',' + target.y;
+                });
+                
+                // 更新连线文本位置
+                linkText
+                    .attr("x", d => {
+                        const sourceNode = typeof d.source === 'object' ? d.source : nsData.nodes.find(n => n.id === d.source);
+                        const targetNode = typeof d.target === 'object' ? d.target : nsData.nodes.find(n => n.id === d.target);
+                        
+                        if (!sourceNode || !targetNode) return 0;
+                        
+                        const source = { x: sourceNode.x, y: sourceNode.y };
+                        const target = { x: targetNode.x, y: targetNode.y };
+                        const curveness = d.curveness || 0;
+                        
+                        const midX = (source.x + target.x) / 2;
+                        const diffX = target.x - source.x;
+                        const diffY = target.y - source.y;
+                        const angle = Math.atan2(diffY, diffX);
+                        const perpendicularAngle = angle + Math.PI / 2;
+                        const distance = Math.sqrt(diffX * diffX + diffY * diffY);
+                        
+                        return midX + Math.sin(perpendicularAngle) * distance * 0.25 * curveness;
+                    })
+                    .attr("y", d => {
+                        const sourceNode = typeof d.source === 'object' ? d.source : nsData.nodes.find(n => n.id === d.source);
+                        const targetNode = typeof d.target === 'object' ? d.target : nsData.nodes.find(n => n.id === d.target);
+                        
+                        if (!sourceNode || !targetNode) return 0;
+                        
+                        const source = { x: sourceNode.x, y: sourceNode.y };
+                        const target = { x: targetNode.x, y: targetNode.y };
+                        const curveness = d.curveness || 0;
+                        
+                        const midY = (source.y + target.y) / 2;
+                        const diffX = target.x - source.x;
+                        const diffY = target.y - source.y;
+                        const angle = Math.atan2(diffY, diffX);
+                        const perpendicularAngle = angle + Math.PI / 2;
+                        const distance = Math.sqrt(diffX * diffX + diffY * diffY);
+                        
+                        return midY - Math.cos(perpendicularAngle) * distance * 0.25 * curveness;
+                    });
+            }
+            
+            // 力导向图迭代函数
+            function ticked() {
+                updatePositions();
+                
+                // 更新节点位置
+                node
+                    .attr("transform", d => 'translate(' + d.x + ',' + d.y + ')');
+            }
+            
+            // 拖拽函数
+            function dragstarted(event, d) {
+                if (!event.active && simulation) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+                d3.select(this).raise();
+            }
+            
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+                if (nsData.layout === "fixed") {
+                    d.x = event.x;
+                    d.y = event.y;
+                    d3.select(this).attr("transform", 'translate(' + event.x + ',' + event.y + ')');
+                }
+                updatePositions();
+            }
+            
+            function dragended(event, d) {
+                if (!event.active && simulation) simulation.alphaTarget(0);
+                if (nsData.layout === "force") {
+                    d.fx = null;
+                    d.fy = null;
+                }
+            }
+            
+            // 窗口大小改变时重新调整尺寸
+            window.addEventListener("resize", function() {
+                const newWidth = document.getElementById("graph-container").clientWidth;
+                const newHeight = document.getElementById("graph-container").clientHeight - 60;
+                
+                svg.attr("width", newWidth)
+                   .attr("height", newHeight);
+                
+                if (nsData.layout === "force" && simulation) {
+                    simulation.force("x", d3.forceX(newWidth / 2).strength(nsData.scene.forceXStrength))
+                            .force("y", d3.forceY(newHeight / 2).strength(nsData.scene.forceYStrength))
+                            .alpha(0.3).restart();
+                } else {
+                    updatePositions();
+                }
+            });
+        }
+        
+        // 页面加载完成后初始化图形
+        window.onload = initGraph;
+    </script>
+</body>
+</html>
